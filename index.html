@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bay Area MIRP Analysis (By YosemiteSam)</title>
+  <style>
+    :root {
+      --text: #000;
+      --link: #0000ee;
+      --link-visited: #551a8b;
+      --muted: #333;
+      --border: #ccc;
+      --green: #006400;
+      --red: #8b0000;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: Georgia, "Times New Roman", serif;
+      background: #fff;
+      color: var(--text);
+      margin: 0;
+      padding: 1rem 2rem 2rem;
+      line-height: 1.5;
+      max-width: 900px;
+      margin-left: 0;
+      margin-right: auto;
+      text-align: center;
+    }
+    a { color: var(--link); text-decoration: underline; }
+    a:visited { color: var(--link-visited); }
+    a:hover { text-decoration: none; }
+    .site-header { text-align: center; margin-bottom: 1.5rem; }
+    .site-header h1 { font-size: 1.5rem; font-weight: bold; color: #000080; margin: 0 0 0.25rem 0; }
+    .site-header .tagline { font-size: 0.95rem; }
+    .nav-columns { display: flex; justify-content: center; gap: 3rem; margin-bottom: 2rem; }
+    .nav-col ul { list-style: none; padding: 0; margin: 0; }
+    .nav-col li { margin-bottom: 0.35rem; }
+    .nav-col li::before { content: "• "; }
+    .nav-col .updated { font-size: 0.8rem; color: var(--muted); display: block; margin-left: 1em; margin-top: 0.1rem; }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+    .featured-block { text-align: center; margin: 1.5rem 0; }
+    .featured-block .featured-title { font-size: 1.25rem; font-weight: bold; color: #000080; margin-bottom: 0.25rem; }
+    .featured-block p { margin: 0.25rem 0; }
+    .site-footer { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
+    .site-footer p { margin: 0.5rem 0; }
+    .page-section { margin-bottom: 2.5rem; padding-top: 0.5rem; }
+    .page-section h2 { font-size: 1rem; font-weight: bold; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.35rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.75rem 1.5rem; margin-bottom: 1rem; }
+    label { display: block; font-size: 0.85rem; margin-bottom: 0.2rem; }
+    input, select { width: 100%; padding: 0.35rem 0.5rem; border: 1px solid var(--border); color: var(--text); font: inherit; background: #fff; }
+    input:focus, select:focus { outline: 1px solid var(--link); }
+    .results { border: 1px solid var(--border); padding: 1rem; margin-top: 1rem; }
+    .results h3 { font-size: 0.95rem; margin: 0 0 0.5rem 0; }
+    .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.5rem 0.75rem; }
+    .result-item { font-size: 0.9rem; }
+    .result-item .label { color: var(--muted); }
+    .result-item .value { font-weight: 600; }
+    .result-item .value.positive { color: var(--green); }
+    .result-item .value.negative { color: var(--red); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 0.35rem 0.5rem; text-align: left; border: 1px solid var(--border); }
+    th { font-weight: bold; background: #f5f5f5; }
+    td.numeric { text-align: right; font-variant-numeric: tabular-nums; }
+    .btn { background: #fff; color: var(--text); border: 1px solid var(--border); padding: 0.35rem 0.65rem; cursor: pointer; font: inherit; }
+    .btn:hover { background: #f0f0f0; }
+    .btn.secondary { background: #fff; border: 1px solid var(--border); }
+    .btn.small { padding: 0.2rem 0.4rem; font-size: 0.85rem; }
+    .add-form { border: 1px solid var(--border); padding: 1rem; margin-bottom: 1rem; }
+    .add-form h3 { margin-top: 0; }
+    .csv-zone { margin-bottom: 0.75rem; font-size: 0.9rem; color: var(--muted); }
+    .csv-zone input[type=file] { margin-top: 0.25rem; }
+    .empty-cell { color: var(--muted); }
+    th.sortable { cursor: pointer; user-select: none; }
+    th.sortable:hover { color: var(--link); }
+    .sens-matrix { font-size: 0.85rem; }
+    .sens-matrix th, .sens-matrix td { padding: 0.3rem 0.5rem; }
+    .sens-matrix .var-name { color: var(--muted); max-width: 180px; }
+    .sens-matrix .scenario-base { font-weight: 600; }
+    .cell-fmt { border-radius: 2px; }
+    .cell-fmt.low { background: #ffcccc; }
+    .cell-fmt.mid { background: #f0f0f0; }
+    .cell-fmt.high { background: #ccffcc; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <h1>BAY AREA MIRP ANALYSIS</h1>
+    <p class="tagline">(By YosemiteSam)</p>
+  </header>
+
+  <nav class="nav-columns">
+    <div class="nav-col">
+      <ul>
+        <li><a href="#section-calculator">Investment Calculator</a></li>
+        <li><a href="#section-properties">Properties — Compare &amp; Load</a><span class="updated">Updated with default list</span></li>
+        <li><a href="#section-sensitivity">Sensitivity Matrix</a></li>
+        <li><a href="#section-calculator">Hold Period &amp; Exit</a></li>
+      </ul>
+    </div>
+    <div class="nav-col">
+      <ul>
+        <li><a href="#section-properties">Add Property</a></li>
+        <li><a href="#section-properties">Import CSV</a></li>
+        <li><a href="#section-properties">Export Comparison to CSV</a></li>
+        <li><a href="#section-calculator">Default Assumptions</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <hr class="divider" />
+
+  <section class="featured-block">
+    <p class="featured-title">MULTI-FAMILY CALCULATOR</p>
+    <p>FOR QUICK CASH FLOW, CAP RATE, AND COC RETURN ON PROSPECTIVE DEALS.</p>
+    <p><a href="#section-calculator">GO TO CALCULATOR</a></p>
+  </section>
+
+  <hr class="divider" />
+
+  <section id="section-calculator" class="page-section">
+    <h2>Investment Calculator</h2>
+    <div class="grid">
+      <div><label>Purchase Price ($)</label><input type="text" id="calc-purchasePrice" value="1700000" placeholder="1,700,000" /></div>
+      <div><label>Down Payment (%)</label><input type="text" id="calc-downPaymentPct" value="20" /></div>
+      <div><label>Interest Rate (%)</label><input type="text" id="calc-interestRatePct" value="6.25" /></div>
+      <div><label>Loan Term (years)</label><input type="text" id="calc-loanTermYears" value="30" /></div>
+      <div><label>Monthly Rent ($)</label><input type="text" id="calc-monthlyRent" value="" placeholder="15000" /></div>
+      <div><label>Monthly Other Income ($)</label><input type="text" id="calc-monthlyOtherIncome" value="0" /></div>
+      <div><label>Property Tax Rate (%)</label><input type="text" id="calc-propertyTaxRatePct" value="1.25" /></div>
+      <div><label>Insurance (annual $)</label><input type="text" id="calc-insuranceAnnual" value="12000" /></div>
+      <div><label>Maintenance (% of rent)</label><input type="text" id="calc-maintenancePct" value="10" /></div>
+      <div><label>Vacancy (% of rent)</label><input type="text" id="calc-vacancyPct" value="5" /></div>
+      <div><label>Property Mgmt (% of rent)</label><input type="text" id="calc-propertyMgmtPct" value="6" /></div>
+    </div>
+    <div class="results">
+      <h3>Results</h3>
+      <div class="results-grid" id="calc-results"></div>
+    </div>
+    <div class="results" style="margin-top: 1rem;">
+      <h3>Hold period &amp; exit</h3>
+      <div class="grid" style="margin-bottom: 0.75rem;">
+        <div><label>Hold (years)</label><input type="text" id="calc-holdYears" value="5" placeholder="5" /></div>
+        <div><label>Annual appreciation (%)</label><input type="text" id="calc-appreciationPct" value="3" placeholder="3" /></div>
+        <div><label>Annual rent growth (%)</label><input type="text" id="calc-rentGrowthPct" value="3" placeholder="3" /></div>
+        <div><label>Exit cap rate (%)</label><input type="text" id="calc-exitCapRatePct" value="5" placeholder="5 or leave blank" /></div>
+      </div>
+      <div class="results-grid" id="calc-exit-results"></div>
+    </div>
+  </section>
+
+  <section id="section-properties" class="page-section">
+    <h2>Properties — load one to run calculator &amp; sensitivity below</h2>
+    <p class="csv-zone">Add properties manually below or import CSV (same columns as your spreadsheet: address, location, unit, bed, bath, zillow, Avg unit rent, note).</p>
+    <div class="csv-zone"><input type="file" id="csv-file" accept=".csv" /> <span id="csv-status"></span></div>
+    <div class="add-form">
+      <h3 style="margin-top:0;">Add property (e.g. unit you found online)</h3>
+      <div class="grid">
+        <div style="grid-column: 1 / -1;"><label>Address</label><input type="text" id="add-address" placeholder="123 Main St, City, CA 94102" /></div>
+        <div><label>Zip</label><input type="text" id="add-location" placeholder="94102" /></div>
+        <div><label>Units</label><input type="number" id="add-unit" placeholder="4" min="1" /></div>
+        <div><label>Bed</label><input type="number" id="add-bed" placeholder="6" /></div>
+        <div><label>Bath</label><input type="number" id="add-bath" placeholder="3" /></div>
+        <div><label>Price / Zillow ($)</label><input type="text" id="add-zillow" placeholder="1,500,000" /></div>
+        <div><label>Rent per unit ($)</label><input type="text" id="add-rent" placeholder="2,500" /></div>
+        <div style="grid-column: 1 / -1;"><label>Notes</label><input type="text" id="add-note" placeholder="3 parking spaces" /></div>
+      </div>
+      <button type="button" class="btn" id="add-property-btn">Add property</button>
+    </div>
+    <p style="font-size:0.85rem; color: var(--muted);">Default assumptions for comparison: same financing and expense % as Calculator. Sort by column headers; click “Load” to send that row into the Calculator.</p>
+    <p style="margin-bottom: 0.5rem;"><label>Filter by zip</label><input type="text" id="filter-zip" placeholder="e.g. 94122" style="max-width: 120px; display: inline-block; margin-right: 1rem;" /> <button type="button" class="btn secondary" id="export-csv-btn">Export comparison to CSV</button></p>
+    <div style="overflow-x: auto;">
+      <table id="properties-table">
+        <thead><tr>
+          <th>Address</th><th>Zip</th><th>Units</th><th>Bed</th><th>Bath</th><th>Price</th><th>Rent/unit</th><th>Mo. rent</th>
+          <th class="sortable numeric" data-sort="noi">NOI</th><th class="sortable numeric" data-sort="cashFlow">Cash flow</th><th class="sortable numeric" data-sort="capRate">Cap rate</th><th class="sortable numeric" data-sort="cocReturn">COC %</th><th></th>
+        </tr></thead>
+        <tbody id="properties-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="section-sensitivity" class="page-section">
+    <h2>Sensitivity matrix — loaded property (hold period from Calculator)</h2>
+    <p style="color: var(--muted); font-size: 0.85rem; margin-bottom: 0.75rem;">Each variable is stressed to low / base / high. Cells are conditionally formatted: green = better, red = worse for that metric.</p>
+    <div style="overflow-x: auto;">
+      <table id="sens-matrix-table" class="sens-matrix">
+        <thead><tr><th>Variable</th><th>Scenario</th><th class="numeric">NOI</th><th class="numeric">Cash flow</th><th class="numeric">COC %</th><th class="numeric">IRR %</th></tr></thead>
+        <tbody id="sens-matrix-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <script src="model.js"></script>
+  <script>
+    // --- Default properties (from Multi Family - multi.csv) ---
+    const DEFAULT_PROPERTIES = [
+      { address: "1215-1217 45th Ave, San Francisco, CA 94122", location: "94122", unit: 5, bed: 5, bath: 3, zillow: 1295000, rentPerUnit: 1700, note: "" },
+      { address: "1401 20th Ave, San Francisco, CA 94122", location: "94122", unit: 6, bed: 6, bath: 4, zillow: 1700000, rentPerUnit: 1700, note: "" },
+      { address: "1467 Pine St #1469, San Francisco, CA 94109", location: "94109", unit: 4, bed: 5, bath: 3, zillow: 1598000, rentPerUnit: 3300, note: "" },
+      { address: "663 Natoma St, San Francisco, CA 94103", location: "94103", unit: 12, bed: 12, bath: 3, zillow: 1950000, rentPerUnit: 3000, note: "" },
+      { address: "810-812 Taraval St, San Francisco, CA 94116", location: "94116", unit: 16, bed: 16, bath: 2, zillow: 1580000, rentPerUnit: 2800, note: "" },
+      { address: "1880 - 1882 Centro West Street, Tiburon, CA 94920", location: "94920", unit: 5, bed: 5, bath: 3, zillow: 1850000, rentPerUnit: 4400, note: "" },
+      { address: "158-160 E Blithedale Ave, Mill Valley, CA 94941", location: "94941", unit: 6, bed: 6, bath: 2, zillow: 2800000, rentPerUnit: 3000, note: "" },
+      { address: "823 Mission Avenue, San Rafael, CA 94901", location: "94901", unit: 5, bed: 5, bath: 4, zillow: 1375000, rentPerUnit: 3000, note: "3 parking spaces" },
+      { address: "2231 Byron St, Berkeley, CA 94702", location: "94702", unit: 6, bed: 6, bath: 3, zillow: 1599000, rentPerUnit: 3000, note: "" },
+      { address: "2774 Sacramento St, Berkeley, CA 94702", location: "94702", unit: 5, bed: 5, bath: 4, zillow: 875000, rentPerUnit: 2500, note: "" },
+      { address: "176-180 Langton St, San Francisco, CA 94103", location: "94103", unit: 3, bed: 3, bath: 3, zillow: 1495000, rentPerUnit: null, note: "" },
+      { address: "3021 22nd St, San Francisco, CA 94110", location: "94110", unit: 3, bed: 3, bath: 3, zillow: 699995, rentPerUnit: null, note: "" },
+      { address: "11 Wood St, San Francisco, CA 94118", location: "94118", unit: null, bed: null, bath: null, zillow: null, rentPerUnit: null, note: "" },
+      { address: "1272-1276 Sacramento St, San Francisco, CA 94108", location: "94108", unit: 3, bed: null, bath: null, zillow: 2100000, rentPerUnit: null, note: "" },
+    ];
+
+    function getCalcInputs() {
+      return {
+        purchasePrice: document.getElementById("calc-purchasePrice").value,
+        downPaymentPct: document.getElementById("calc-downPaymentPct").value,
+        interestRatePct: document.getElementById("calc-interestRatePct").value,
+        loanTermYears: document.getElementById("calc-loanTermYears").value,
+        monthlyRent: document.getElementById("calc-monthlyRent").value,
+        monthlyOtherIncome: document.getElementById("calc-monthlyOtherIncome").value,
+        propertyTaxRatePct: document.getElementById("calc-propertyTaxRatePct").value,
+        insuranceAnnual: document.getElementById("calc-insuranceAnnual").value,
+        maintenancePct: document.getElementById("calc-maintenancePct").value,
+        vacancyPct: document.getElementById("calc-vacancyPct").value,
+        propertyMgmtPct: document.getElementById("calc-propertyMgmtPct").value,
+      };
+    }
+
+    function setCalcInputs(o) {
+      if (o.purchasePrice != null) document.getElementById("calc-purchasePrice").value = o.purchasePrice;
+      if (o.downPaymentPct != null) document.getElementById("calc-downPaymentPct").value = o.downPaymentPct;
+      if (o.interestRatePct != null) document.getElementById("calc-interestRatePct").value = o.interestRatePct;
+      if (o.loanTermYears != null) document.getElementById("calc-loanTermYears").value = o.loanTermYears;
+      if (o.monthlyRent != null) document.getElementById("calc-monthlyRent").value = o.monthlyRent;
+      if (o.monthlyOtherIncome != null) document.getElementById("calc-monthlyOtherIncome").value = o.monthlyOtherIncome || 0;
+      if (o.propertyTaxRatePct != null) document.getElementById("calc-propertyTaxRatePct").value = o.propertyTaxRatePct;
+      if (o.insuranceAnnual != null) document.getElementById("calc-insuranceAnnual").value = o.insuranceAnnual;
+      if (o.maintenancePct != null) document.getElementById("calc-maintenancePct").value = o.maintenancePct;
+      if (o.vacancyPct != null) document.getElementById("calc-vacancyPct").value = o.vacancyPct;
+      if (o.propertyMgmtPct != null) document.getElementById("calc-propertyMgmtPct").value = o.propertyMgmtPct;
+      if (o.holdYears != null) document.getElementById("calc-holdYears").value = o.holdYears;
+      if (o.appreciationPct != null) document.getElementById("calc-appreciationPct").value = o.appreciationPct;
+      if (o.rentGrowthPct != null) document.getElementById("calc-rentGrowthPct").value = o.rentGrowthPct;
+      if (o.exitCapRatePct != null) document.getElementById("calc-exitCapRatePct").value = o.exitCapRatePct;
+      renderCalculatorResults();
+    }
+
+    function fmtCurrency(n) {
+      if (n == null || Number.isNaN(n)) return "—";
+      return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+    }
+    function fmtPct(n) {
+      if (n == null || Number.isNaN(n)) return "—";
+      return n.toFixed(2) + "%";
+    }
+
+    function renderCalculatorResults() {
+      const r = calculate(getCalcInputs());
+      const el = document.getElementById("calc-results");
+      el.innerHTML = [
+        { label: "Down payment ($)", value: fmtCurrency(r.downPayment) },
+        { label: "Monthly mortgage", value: fmtCurrency(-r.monthlyPmt), cls: "negative" },
+        { label: "Annual debt service", value: fmtCurrency(r.annualDebtService) },
+        { label: "Annual NOI", value: fmtCurrency(r.noi), cls: r.noi >= 0 ? "positive" : "negative" },
+        { label: "Annual cash flow", value: fmtCurrency(r.cashFlow), cls: r.cashFlow >= 0 ? "positive" : "negative" },
+        { label: "Cap rate", value: fmtPct(r.capRate) },
+        { label: "Cash-on-cash return", value: fmtPct(r.cocReturn), cls: r.cocReturn >= 0 ? "positive" : "negative" },
+        { label: "DSCR", value: r.dscr != null ? r.dscr.toFixed(2) : "—" },
+      ].map(({ label, value, cls }) => `<div class="result-item"><span class="label">${label}</span><br><span class="value ${cls || ""}">${value}</span></div>`).join("");
+      renderHoldExitResults();
+      renderSensitivityMatrix();
+    }
+
+    function renderHoldExitResults() {
+      const base = calculate(getCalcInputs());
+      const holdYears = parseNum(document.getElementById("calc-holdYears").value) || 5;
+      const appreciationPct = document.getElementById("calc-appreciationPct").value;
+      const rentGrowthPct = document.getElementById("calc-rentGrowthPct").value;
+      const exitCapRatePct = document.getElementById("calc-exitCapRatePct").value;
+      const ex = calculateExit(base, holdYears, appreciationPct, rentGrowthPct, exitCapRatePct);
+      const el = document.getElementById("calc-exit-results");
+      el.innerHTML = [
+        { label: "Exit value", value: fmtCurrency(ex.exitValue) },
+        { label: "Exit NOI (year " + ex.holdYears + ")", value: fmtCurrency(ex.exitNoi) },
+        { label: "Total equity at exit", value: fmtCurrency(ex.totalEquity), cls: ex.totalEquity >= 0 ? "positive" : "negative" },
+        { label: "IRR (hold period)", value: ex.irrPct != null ? fmtPct(ex.irrPct) : "—", cls: ex.irrPct != null && ex.irrPct >= 0 ? "positive" : "" },
+        { label: "Total return (%)", value: fmtPct(ex.totalReturnPct), cls: ex.totalReturnPct >= 0 ? "positive" : "negative" },
+        { label: "Annualized return (%)", value: fmtPct(ex.annualizedReturn), cls: ex.annualizedReturn >= 0 ? "positive" : "negative" },
+      ].map(({ label, value, cls }) => `<div class="result-item"><span class="label">${label}</span><br><span class="value ${cls || ""}">${value}</span></div>`).join("");
+    }
+
+    // --- Properties state and defaults (from Calculator) ---
+    let properties = JSON.parse(JSON.stringify(DEFAULT_PROPERTIES));
+
+    function getDefaultAssumptions() {
+      const r = calculate(getCalcInputs());
+      return {
+        downPaymentPct: document.getElementById("calc-downPaymentPct").value,
+        interestRatePct: document.getElementById("calc-interestRatePct").value,
+        loanTermYears: document.getElementById("calc-loanTermYears").value,
+        monthlyOtherIncome: 0,
+        propertyTaxRatePct: document.getElementById("calc-propertyTaxRatePct").value,
+        insuranceAnnual: document.getElementById("calc-insuranceAnnual").value,
+        maintenancePct: document.getElementById("calc-maintenancePct").value,
+        vacancyPct: document.getElementById("calc-vacancyPct").value,
+        propertyMgmtPct: document.getElementById("calc-propertyMgmtPct").value,
+      };
+    }
+
+    function computeRow(p, assumptions) {
+      const price = p.zillow != null && !Number.isNaN(p.zillow) ? p.zillow : null;
+      const monthlyRent = (p.unit != null && p.rentPerUnit != null && !Number.isNaN(p.rentPerUnit)) ? p.unit * p.rentPerUnit : null;
+      if (price == null || monthlyRent == null) return { ...p, monthlyRent, noi: null, cashFlow: null, capRate: null, cocReturn: null };
+      const inputs = { purchasePrice: price, monthlyRent, ...assumptions };
+      const r = calculate(inputs);
+      return { ...p, monthlyRent, noi: r.noi, cashFlow: r.cashFlow, capRate: r.capRate, cocReturn: r.cocReturn };
+    }
+
+    let propertiesSortKey = null;
+    let propertiesSortDir = 1;
+
+    function renderPropertiesTable() {
+      const assumptions = getDefaultAssumptions();
+      const filterZip = (document.getElementById("filter-zip").value || "").trim().replace(/\D/g, "");
+      let rows = properties.map((p, i) => computeRow(p, assumptions));
+      if (filterZip) rows = rows.filter((r) => String(r.location || "").replace(/\D/g, "").indexOf(filterZip) >= 0);
+      if (propertiesSortKey) {
+        rows = [...rows].sort((a, b) => {
+          const va = a[propertiesSortKey]; const vb = b[propertiesSortKey];
+          const na = va == null || Number.isNaN(va) ? (propertiesSortDir > 0 ? -Infinity : Infinity) : va;
+          const nb = vb == null || Number.isNaN(vb) ? (propertiesSortDir > 0 ? -Infinity : Infinity) : vb;
+          return (na - nb) * propertiesSortDir;
+        });
+      }
+      const tbody = document.getElementById("properties-tbody");
+      tbody.innerHTML = rows.map((row, i) => `
+        <tr>
+          <td>${(row.address || "—").replace(/</g, "&lt;")}</td>
+          <td class="numeric">${row.location || "—"}</td>
+          <td class="numeric">${row.unit != null ? row.unit : "<span class=\"empty-cell\">—</span>"}</td>
+          <td class="numeric">${row.bed != null ? row.bed : "<span class=\"empty-cell\">—</span>"}</td>
+          <td class="numeric">${row.bath != null ? row.bath : "<span class=\"empty-cell\">—</span>"}</td>
+          <td class="numeric">${row.zillow != null ? fmtCurrency(row.zillow) : "<span class=\"empty-cell\">—</span>"}</td>
+          <td class="numeric">${row.rentPerUnit != null ? fmtCurrency(row.rentPerUnit) : "<span class=\"empty-cell\">—</span>"}</td>
+          <td class="numeric">${row.monthlyRent != null ? fmtCurrency(row.monthlyRent) : "<span class=\"empty-cell\">—</span>"}</td>
+          <td class="numeric">${row.noi != null ? fmtCurrency(row.noi) : "<span class=\"empty-cell\">—</span>"}</td>
+          <td class="numeric">${row.cashFlow != null ? fmtCurrency(row.cashFlow) : "<span class=\"empty-cell\">—</span>"}</td>
+          <td class="numeric">${row.capRate != null ? fmtPct(row.capRate) : "<span class=\"empty-cell\">—</span>"}</td>
+          <td class="numeric">${row.cocReturn != null ? fmtPct(row.cocReturn) : "<span class=\"empty-cell\">—</span>"}</td>
+          <td><button type="button" class="btn secondary small load-btn">Load</button></td>
+        </tr>`).join("");
+      tbody.querySelectorAll("tr").forEach((tr, i) => {
+        tr.querySelector(".load-btn")?.addEventListener("click", () => {
+          const row = rows[i];
+          setCalcInputs({
+            purchasePrice: row.zillow != null ? row.zillow : "",
+            monthlyRent: row.monthlyRent != null ? row.monthlyRent : "",
+            ...getDefaultAssumptions(),
+          });
+          document.getElementById("section-calculator").scrollIntoView({ behavior: "smooth" });
+        });
+      });
+      document.querySelectorAll("#properties-table th.sortable").forEach((th) => {
+        th.onclick = () => {
+          const key = th.getAttribute("data-sort");
+          if (propertiesSortKey === key) propertiesSortDir *= -1; else { propertiesSortKey = key; propertiesSortDir = 1; }
+          renderPropertiesTable();
+        };
+      });
+    }
+
+    document.getElementById("export-csv-btn").addEventListener("click", () => {
+      const assumptions = getDefaultAssumptions();
+      let rows = properties.map((p) => computeRow(p, assumptions));
+      if (propertiesSortKey) rows = [...rows].sort((a, b) => {
+        const va = a[propertiesSortKey]; const vb = b[propertiesSortKey];
+        const na = va == null || Number.isNaN(va) ? -Infinity : va;
+        const nb = vb == null || Number.isNaN(vb) ? -Infinity : vb;
+        return (na - nb) * propertiesSortDir;
+      });
+      const esc = (x) => (x == null || x === "") ? "" : (String(x).indexOf(",") >= 0 || String(x).indexOf('"') >= 0 ? '"' + String(x).replace(/"/g, '""') + '"' : String(x));
+      const header = "Address,Zip,Units,Bed,Bath,Price,Rent per unit,Monthly rent,NOI,Cash flow,Cap rate %,COC %,Notes";
+      const body = rows.map((r) => [r.address, r.location, r.unit, r.bed, r.bath, r.zillow, r.rentPerUnit, r.monthlyRent, r.noi, r.cashFlow, r.capRate, r.cocReturn, r.note].map(esc).join(",")).join("\n");
+      const csv = header + "\n" + body;
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "multi-family-comparison.csv";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    function parseCsvLine(line) {
+      const out = []; let cur = ""; let inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (c === '"') { inQ = !inQ; continue; }
+        if (!inQ && c === ",") { out.push(cur.trim()); cur = ""; continue; }
+        if (!inQ && (c === "\n" || c === "\r")) { out.push(cur.trim()); return out; }
+        cur += c;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function parsePropertiesCsv(text) {
+      const lines = text.split(/\r?\n/).filter((l) => l.trim());
+      if (lines.length < 2) return [];
+      const headerCells = parseCsvLine(lines[0]).map((c) => c.toLowerCase().trim());
+      const get = (cells, names) => {
+        for (const n of names) {
+          const idx = headerCells.findIndex((h) => h.replace(/\s/g, "") === n.replace(/\s/g, ""));
+          if (idx >= 0 && cells[idx] !== undefined) return cells[idx];
+        }
+        return "";
+      };
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cells = parseCsvLine(lines[i]);
+        const rawLoc = (get(cells, ["location", "location "]) || "").trim();
+        const location = rawLoc === "4103" ? "94103" : rawLoc;
+        const zillow = parseNum(get(cells, ["zillow"]));
+        const rentPerUnit = parseNum(get(cells, ["avg unit rent", "avg unit rent"]));
+        const unit = parseNum(get(cells, ["unit"]));
+        const bed = parseNum(get(cells, ["bed"]));
+        const bath = parseNum(get(cells, ["bath"]));
+        const address = (cells[0] || "").replace(/^"|"$/g, "").trim();
+        const note = (get(cells, ["note"]) || "").trim();
+        rows.push({ address, location, unit: Number.isNaN(unit) ? null : unit, bed: Number.isNaN(bed) ? null : bed, bath: Number.isNaN(bath) ? null : bath, zillow: Number.isNaN(zillow) ? null : zillow, rentPerUnit: Number.isNaN(rentPerUnit) ? null : rentPerUnit, note });
+      }
+      return rows;
+    }
+
+    document.getElementById("csv-file").addEventListener("change", (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const parsed = parsePropertiesCsv(reader.result);
+        if (parsed.length) { properties = parsed; renderPropertiesTable(); saveState(); document.getElementById("csv-status").textContent = `Loaded ${parsed.length} properties.`; }
+        else { document.getElementById("csv-status").textContent = "No rows found."; }
+      };
+      reader.readAsText(f);
+    });
+
+    document.getElementById("add-property-btn").addEventListener("click", () => {
+      const address = document.getElementById("add-address").value.trim();
+      const zillow = parseNum(document.getElementById("add-zillow").value);
+      const rent = parseNum(document.getElementById("add-rent").value);
+      const unit = parseInt(document.getElementById("add-unit").value, 10);
+      if (!address) return;
+      properties.push({
+        address,
+        location: document.getElementById("add-location").value.trim() || "",
+        unit: Number.isNaN(unit) ? null : unit,
+        bed: parseInt(document.getElementById("add-bed").value, 10) || null,
+        bath: parseInt(document.getElementById("add-bath").value, 10) || null,
+        zillow: Number.isNaN(zillow) ? null : zillow,
+        rentPerUnit: Number.isNaN(rent) ? null : rent,
+        note: document.getElementById("add-note").value.trim() || "",
+      });
+      document.getElementById("add-address").value = "";
+      document.getElementById("add-location").value = "";
+      document.getElementById("add-unit").value = "";
+      document.getElementById("add-bed").value = "";
+      document.getElementById("add-bath").value = "";
+      document.getElementById("add-zillow").value = "";
+      document.getElementById("add-rent").value = "";
+      document.getElementById("add-note").value = "";
+      renderPropertiesTable();
+      saveState();
+    });
+
+    // --- Sensitivity matrix (all variables, conditionally formatted) ---
+    const SENS_VARS = [
+      { key: "interestRatePct", label: "Mortgage rate", pct: true, low: -1.25, high: 1.25 },
+      { key: "purchasePrice", label: "Purchase price", pct: false, low: 0.9, high: 1.1 },
+      { key: "monthlyRent", label: "Monthly rent", pct: false, low: 0.9, high: 1.1 },
+      { key: "propertyTaxRatePct", label: "Property tax rate", pct: true, low: -0.5, high: 0.5 },
+      { key: "insuranceAnnual", label: "Insurance", pct: false, low: 0.8, high: 1.2 },
+      { key: "maintenancePct", label: "Maintenance %", pct: true, low: -2, high: 2 },
+      { key: "vacancyPct", label: "Vacancy %", pct: true, low: 2, high: -2 },
+      { key: "appreciationPct", label: "Appreciation %/yr", pct: true, low: -2, high: 2 },
+      { key: "rentGrowthPct", label: "Rent growth %/yr", pct: true, low: -2, high: 2 },
+      { key: "exitCapRatePct", label: "Exit cap rate", pct: true, low: 1, high: -1 },
+      { key: "holdYears", label: "Hold (years)", pct: false, low: 0.8, high: 1.2 },
+    ];
+
+    function renderSensitivityMatrix() {
+      const baseInputs = getCalcInputs();
+      const holdYears = parseNum(document.getElementById("calc-holdYears").value) || 5;
+      const appreciationPct = document.getElementById("calc-appreciationPct").value;
+      const rentGrowthPct = document.getElementById("calc-rentGrowthPct").value;
+      const exitCapRatePct = document.getElementById("calc-exitCapRatePct").value;
+      const baseResult = calculate(baseInputs);
+      const baseExit = calculateExit(baseResult, holdYears, appreciationPct, rentGrowthPct, exitCapRatePct);
+
+      const rows = [];
+      const EXIT_KEYS = ["appreciationPct", "rentGrowthPct", "exitCapRatePct", "holdYears"];
+
+      const holdBase = { appreciationPct: parseNum(appreciationPct) || 0, rentGrowthPct: parseNum(rentGrowthPct) || 0, exitCapRatePct: parseNum(exitCapRatePct) || 0, holdYears };
+      SENS_VARS.forEach((v) => {
+        let lowVal, baseVal, highVal;
+        const b = baseInputs[v.key] != null ? parseNum(baseInputs[v.key]) : holdBase[v.key];
+        if (b == null && v.key !== "holdYears") return;
+        if (v.pct && v.key !== "holdYears") {
+          const base = typeof b === "number" ? b : (parseNum(b) || 0);
+          lowVal = base + (v.low || 0);
+          baseVal = base;
+          highVal = base + (v.high || 0);
+        } else if (v.key === "holdYears") {
+          const base = holdYears;
+          lowVal = Math.max(1, Math.floor(base * (v.low || 0.8)));
+          baseVal = base;
+          highVal = Math.max(1, Math.floor(base * (v.high || 1.2)));
+        } else {
+          const base = parseNum(b) || 0;
+          lowVal = base * (v.low || 0.9);
+          baseVal = base;
+          highVal = base * (v.high || 1.1);
+        }
+        [lowVal, baseVal, highVal].forEach((val, i) => {
+          let r, ex;
+          if (EXIT_KEYS.indexOf(v.key) >= 0) {
+            r = baseResult;
+            const yrs = v.key === "holdYears" ? val : holdYears;
+            ex = calculateExit(r, yrs, v.key === "appreciationPct" ? val : appreciationPct, v.key === "rentGrowthPct" ? val : rentGrowthPct, v.key === "exitCapRatePct" ? val : exitCapRatePct);
+          } else {
+            const inputs = { ...baseInputs, [v.key]: val };
+            r = calculate(inputs);
+            ex = calculateExit(r, holdYears, appreciationPct, rentGrowthPct, exitCapRatePct);
+          }
+          const scenario = i === 0 ? "Low" : i === 1 ? "Base" : "High";
+          rows.push({ varLabel: v.label, scenario, value: val, noi: r.noi, cashFlow: r.cashFlow, cocReturn: r.cocReturn, irrPct: ex.irrPct, isBase: i === 1 });
+        });
+      });
+
+      const colKeys = ["noi", "cashFlow", "cocReturn", "irrPct"];
+      const mins = {}; const maxs = {};
+      colKeys.forEach((k) => {
+        const vals = rows.map((r) => r[k]).filter((x) => x != null && !Number.isNaN(x));
+        mins[k] = vals.length ? Math.min(...vals) : 0;
+        maxs[k] = vals.length ? Math.max(...vals) : 0;
+      });
+
+      function cellClass(k, val) {
+        if (val == null || Number.isNaN(val)) return "";
+        const mn = mins[k]; const mx = maxs[k];
+        if (mx === mn) return "cell-fmt mid";
+        const p = (val - mn) / (mx - mn);
+        if (p >= 0.6) return "cell-fmt high";
+        if (p <= 0.4) return "cell-fmt low";
+        return "cell-fmt mid";
+      }
+      function fmtVal(k, val) {
+        if (val == null || Number.isNaN(val)) return "—";
+        return k === "noi" || k === "cashFlow" ? fmtCurrency(val) : fmtPct(val);
+      }
+
+      const tbody = document.getElementById("sens-matrix-tbody");
+      tbody.innerHTML = rows.map((row) => {
+        const scenarioCls = row.isBase ? " scenario-base" : "";
+        return `<tr>
+          <td class="var-name">${row.varLabel}</td>
+          <td class="numeric${scenarioCls}">${row.scenario} ${typeof row.value === "number" ? (row.value >= 1e6 ? (row.value / 1e6).toFixed(2) + "M" : row.value >= 1000 ? (row.value / 1000).toFixed(1) + "k" : row.value.toFixed(2)) : row.value}</td>
+          <td class="numeric cell-fmt ${cellClass("noi", row.noi)}">${fmtVal("noi", row.noi)}</td>
+          <td class="numeric cell-fmt ${cellClass("cashFlow", row.cashFlow)}">${fmtVal("cashFlow", row.cashFlow)}</td>
+          <td class="numeric cell-fmt ${cellClass("cocReturn", row.cocReturn)}">${fmtVal("cocReturn", row.cocReturn)}</td>
+          <td class="numeric cell-fmt ${cellClass("irrPct", row.irrPct)}">${fmtVal("irrPct", row.irrPct)}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    // --- Save / load state (localStorage) ---
+    const STORAGE_KEY = "multifamily-calc";
+    function getState() {
+      return {
+        calc: getCalcInputs(),
+        holdYears: document.getElementById("calc-holdYears").value,
+        appreciationPct: document.getElementById("calc-appreciationPct").value,
+        rentGrowthPct: document.getElementById("calc-rentGrowthPct").value,
+        exitCapRatePct: document.getElementById("calc-exitCapRatePct").value,
+        properties: properties,
+      };
+    }
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(getState()));
+      } catch (e) {}
+    }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        if (s.calc) setCalcInputs({ ...s.calc, holdYears: s.holdYears, appreciationPct: s.appreciationPct, rentGrowthPct: s.rentGrowthPct, exitCapRatePct: s.exitCapRatePct });
+        if (Array.isArray(s.properties) && s.properties.length > 0) properties = s.properties;
+      } catch (e) {}
+    }
+
+    // --- Number formatting on blur (currency-style commas) ---
+    function formatNumInput(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const n = parseNum(el.value);
+      if (!Number.isNaN(n) && n >= 0) el.value = Math.round(n).toLocaleString("en-US");
+    }
+    ["calc-purchasePrice", "calc-monthlyRent", "calc-insuranceAnnual", "calc-monthlyOtherIncome"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("blur", () => formatNumInput(id));
+    });
+    ["add-zillow", "add-rent"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("blur", () => formatNumInput(id));
+    });
+
+    // --- Calculator: recalc on input, save state ---
+    function onCalcInput() { renderCalculatorResults(); saveState(); }
+    document.querySelectorAll("#section-calculator input").forEach((inp) => inp.addEventListener("input", onCalcInput));
+    document.getElementById("filter-zip").addEventListener("input", renderPropertiesTable);
+    loadState();
+    renderCalculatorResults();
+    renderPropertiesTable();
+
+  </script>
+
+  <hr class="divider" />
+  <footer class="site-footer">
+    <p>If you have any comments about this page, you can write us at the address shown above. However, due to the limited number of personnel in our office, we are unable to provide a direct response.</p>
+    <p>Copyright © 2025 Bay Area MIRP Analysis (By YosemiteSam). Not affiliated with any broker or lender.</p>
+  </footer>
+</body>
+</html>
